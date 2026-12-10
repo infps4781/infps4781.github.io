@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<title>Infinity Store - Instalador PS4</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin:0; background:#0b1d3a; color:#fff; font-family:Arial,Helvetica,sans-serif; text-align:center; }
+  .wrap { max-width:900px; margin:0 auto; padding:50px 24px 40px; }
+  h1 { font-size:44px; margin:0 0 6px; }
+  .ver { font-size:22px; color:#9fb4d6; margin-bottom:26px; }
+  .aviso { background:#13294f; border:2px solid #2a4a85; border-radius:10px; padding:16px 20px; font-size:20px; line-height:1.5; margin:0 auto 30px; }
+  .aviso.alerta { background:#4a2a10; border-color:#c77a2b; }
+  button { font-size:30px; padding:20px 70px; border:3px solid transparent; border-radius:10px; background:#0070d1; color:#fff; cursor:pointer; }
+  button:focus, button:hover { border-color:#fff; outline:none; }
+  button.sec { font-size:20px; padding:12px 30px; background:#2a3f66; margin-top:16px; }
+  #status { margin-top:28px; font-size:24px; min-height:34px; line-height:1.4; }
+  #retry { display:none; }
+  .ok { color:#6fe38a; } .erro { color:#ff8a8a; } .info { color:#ffd479; }
+  .box { text-align:left; background:#0f2447; border-radius:10px; padding:16px 20px; margin-top:34px; font-size:18px; line-height:1.6; color:#c5d3ea; }
+  .box b { color:#fff; }
+  code { word-break:break-all; font-size:15px; color:#9fd0ff; }
+  .creditos { margin-top:40px; font-size:19px; color:#9fb4d6; line-height:1.6; }
+  a { color:#6db6ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Infinity Store</h1>
+  <div class="ver">PS4 Beta &bull; versão 0.0.13 &bull; <span id="tam">83 MB</span></div>
+
+  <div class="aviso">
+    Este site serve <b>somente para baixar e instalar o PKG pelo próprio PS4</b>,
+    usando o navegador do console com o GoldHEN carregado.
+  </div>
+
+  <div id="avisoNav" class="aviso alerta" style="display:none">
+    Parece que você <b>não</b> está no navegador do PS4. Abra esta página pelo navegador do console.
+  </div>
+
+  <button id="btnInstalar" onclick="instalar()">Instalar</button>
+  <div id="status"></div>
+  <div id="retry"><button class="sec" onclick="tentarOutro()">Tentar outro método</button></div>
+
+  <div class="box">
+    <b>Antes de instalar:</b><br>
+    1. Carregue o <b>GoldHEN</b> (o Remote Package Installer já vem embutido).<br>
+    2. Volte ao navegador e abra esta página.<br>
+    3. Toque em <b>Instalar</b>. O progresso aparece em <b>Notificações</b> e em <b>Downloads</b>.<br>
+    4. O PS4 instala o app na tela inicial (não é possível escolher pasta).
+    <br><br>
+    <b>Seu console:</b> <span id="info">detectando...</span><br>
+    <b>SHA-256 do arquivo:</b><br>
+    <code>253152b3cf9020e2e04d276663eb0b3bfb664a989211c2a247adbdeb32559d54</code><br><br>
+    <b>Link direto do PKG</b> (para usar em outro instalador, se precisar):<br>
+    <code id="linkDireto"></code>
+  </div>
+
+  <div class="creditos">
+    <b>Créditos totais à Infinity Store.</b><br>
+    Site oficial: <a href="https://home.orbis37.shop">https://home.orbis37.shop</a><br>
+    Esta página é apenas um mirror não oficial para facilitar a instalação pelo PS4.
+    Todo o conteúdo do pacote pertence aos seus criadores.
+  </div>
+
+</div>
+
+<script>
+// ===================== CONFIGURAÇÃO =====================
+var PKG_FILE = "Infinitykkj-STORE-0_0_13-PS4-Beta-PKG.pkg";
+var BRANCH   = "main";   // branch do seu repositório
+// Opcional: preencha manualmente se usar domínio próprio ou se a detecção falhar
+var GITHUB_USER = "";
+var GITHUB_REPO = "";
+// ========================================================
+
+// ---- Monta os links do PKG (mirrors) ----
+function montarMirrors() {
+  var lista = [];
+  var base = location.href.split("#")[0].split("?")[0];
+  base = base.substring(0, base.lastIndexOf("/") + 1);
+  if (base.indexOf("http") === 0) { lista.push(base + PKG_FILE); }
+
+  var user = GITHUB_USER, repo = GITHUB_REPO;
+  if (!user && /\.github\.io$/.test(location.hostname)) {
+    user = location.hostname.split(".")[0];
+    repo = location.pathname.split("/")[1] || "";
+  }
+  if (user && repo) {
+    lista.push("https://raw.githubusercontent.com/" + user + "/" + repo + "/" + BRANCH + "/" + PKG_FILE);
+  }
+  return lista;
+}
+
+var MIRRORS = montarMirrors();
+var HOSTS   = ["http://127.0.0.1:12800", "http://localhost:12800"];
+
+// Combinações tentadas em ordem: [mirror, host]
+var COMBOS = [];
+(function () {
+  for (var m = 0; m < MIRRORS.length; m++) {
+    for (var h = 0; h < HOSTS.length; h++) { COMBOS.push([m, h]); }
+  }
+})();
+var atual = 0;
+
+// ---- Detecção do console / firmware ----
+var ua = navigator.userAgent || "";
+var ehPS4 = /PlayStation 4/i.test(ua);
+var fw = (ua.match(/PlayStation 4 ([0-9.]+)/i) || [])[1];
+document.getElementById("info").innerHTML =
+  ehPS4 ? ("PlayStation 4, firmware " + (fw || "?")) : "navegador comum (não é PS4)";
+if (!ehPS4) { document.getElementById("avisoNav").style.display = "block"; }
+document.getElementById("linkDireto").innerHTML = MIRRORS.length ? MIRRORS[0] : "(abra a página por http/https para gerar o link)";
+
+function setStatus(txt, cls) {
+  var s = document.getElementById("status");
+  s.className = cls || "";
+  s.innerHTML = txt;
+}
+
+// ---- Envio para o Remote Package Installer do GoldHEN ----
+function enviar(combo) {
+  var url  = MIRRORS[combo[0]];
+  var host = HOSTS[combo[1]];
+  var xhr  = new XMLHttpRequest();
+  var finalizado = false;
+
+  setStatus("Enviando para o PS4... (link " + (combo[0] + 1) + ", endereço " + (combo[1] + 1) + ")", "info");
+
+  function fim(msg, cls, mostrarRetry) {
+    if (finalizado) { return; }
+    finalizado = true;
+    setStatus(msg, cls);
+    document.getElementById("retry").style.display = mostrarRetry ? "block" : "none";
+  }
+
+  xhr.open("POST", host + "/api/install", true);
+  // text/plain evita o "preflight" CORS, que o servidor do PS4 não responde
+  xhr.setRequestHeader("Content-Type", "text/plain;charset=UTF-8");
+  xhr.timeout = 15000;
+
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) { return; }
+    var txt = xhr.responseText || "";
+    if (xhr.status === 200) {
+      if (/fail/i.test(txt)) {
+        fim("O PS4 recusou o pedido: " + txt, "erro", true);
+      } else {
+        fim("Instalação iniciada! Veja em Notificações e em Downloads.", "ok", false);
+      }
+    } else if (xhr.status === 0) {
+      fim("Pedido enviado, mas o navegador não deixou ler a resposta. " +
+          "Se apareceu uma notificação de download no PS4, deu certo. " +
+          "Se não apareceu, confira se o GoldHEN está carregado ou tente outro método.", "info", true);
+    } else {
+      fim("Erro " + xhr.status + ". Tente outro método.", "erro", true);
+    }
+  };
+  xhr.ontimeout = function () { fim("Tempo esgotado. Tente outro método.", "erro", true); };
+  xhr.onerror   = function () {
+    fim("Não consegui falar com o PS4. Confirme que o GoldHEN está carregado ou tente outro método.", "erro", true);
+  };
+
+  try {
+    xhr.send(JSON.stringify({ type: "direct", packages: [url] }));
+  } catch (e) {
+    fim("Falha ao enviar: " + e, "erro", true);
+  }
+}
+
+function instalar() {
+  if (!COMBOS.length) {
+    setStatus("Não encontrei o link do PKG. Abra a página pelo endereço do GitHub Pages.", "erro");
+    return;
+  }
+  atual = 0;
+  enviar(COMBOS[atual]);
+}
+
+function tentarOutro() {
+  atual = (atual + 1) % COMBOS.length;
+  enviar(COMBOS[atual]);
+}
+</script>
+</body>
+</html>
