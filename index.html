@@ -52,9 +52,7 @@
     <br><br>
     <b>Seu console:</b> <span id="info">detectando...</span><br>
     <b>SHA-256 do arquivo:</b><br>
-    <code>253152b3cf9020e2e04d276663eb0b3bfb664a989211c2a247adbdeb32559d54</code><br><br>
-    <b>Link direto do PKG</b> (para usar em outro instalador, se precisar):<br>
-    <code id="linkDireto"></code>
+    <code>253152b3cf9020e2e04d276663eb0b3bfb664a989211c2a247adbdeb32559d54</code>
   </div>
 
   <div class="creditos">
@@ -71,8 +69,8 @@
 var PKG_FILE = "Infinitykkj-STORE-0_0_13-PS4-Beta-PKG.pkg";
 var BRANCH   = "main";   // branch do seu repositório
 // Opcional: preencha manualmente se usar domínio próprio ou se a detecção falhar
-var GITHUB_USER = "";
-var GITHUB_REPO = "";
+var GITHUB_USER = "infps4781";
+var GITHUB_REPO = "infps4781.github.io";
 // ========================================================
 
 // ---- Monta os links do PKG (mirrors) ----
@@ -112,7 +110,6 @@ var fw = (ua.match(/PlayStation 4 ([0-9.]+)/i) || [])[1];
 document.getElementById("info").innerHTML =
   ehPS4 ? ("PlayStation 4, firmware " + (fw || "?")) : "navegador comum (não é PS4)";
 if (!ehPS4) { document.getElementById("avisoNav").style.display = "block"; }
-document.getElementById("linkDireto").innerHTML = MIRRORS.length ? MIRRORS[0] : "(abra a página por http/https para gerar o link)";
 
 function setStatus(txt, cls) {
   var s = document.getElementById("status");
